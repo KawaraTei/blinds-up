@@ -5,6 +5,7 @@ using BlindsUp.Domain;
 namespace BlindsUp.Infrastructure {
     [Serializable]
     public class BlindStructureSaveData {
+        public int presetVersion;
         public string activeName;
         public List<BlindStructure> structures;
     }

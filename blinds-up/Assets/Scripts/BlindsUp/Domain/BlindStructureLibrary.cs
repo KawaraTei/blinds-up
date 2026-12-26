@@ -13,19 +13,15 @@ namespace BlindsUp.Domain {
         }
 
         public static BlindStructureLibrary CreateDefault(BlindStructure previous = null) {
-            // Home Poker Tourney's 10,000 (scaled by 100) and 300 chip examples.
-            // https://homepokertourney.org/blinds_samples.htm
+            // At 5/10 and 25/50 the smallest denomination can leave the table.
+            // Each individual bet takes at most four chips of 1, 5, 25 or 100.
+            int[] standard = { 1, 2, 3, 5, 10, 15, 25, 50, 75, 100, 125, 150, 200 };
+            int[] turbo = { 1, 2, 5, 10, 25, 50, 100, 200 };
             var structures = new List<BlindStructure> {
-                NoAnte("Standard - No Ante", 1, 2, 3, 4, 5, 7, 8, 10, 15, 20, 30, 40, 50, 60, 80),
-                NoAnte("Turbo - No Ante", 1, 2, 3, 5, 10, 15, 25, 50, 75, 100, 150, 200),
-                // Chicago Series of Poker 2025, levels 2-21 scaled by 100, no breaks.
-                // https://www.chicagocharitablegames.com/wp-content/uploads/2025/08/2025-CSOP-Tournament-Structure-Sheets.pdf#page=2
-                new("Big Blind Ante", new[] {
-                    (1, 2), (1, 3), (2, 3), (2, 4), (3, 6), (4, 8), (5, 10),
-                    (6, 12), (8, 16), (10, 20), (10, 30), (20, 40), (30, 60),
-                    (40, 80), (50, 100), (60, 120), (80, 160), (100, 200),
-                    (150, 300), (200, 400)
-                }.Select((pair, index) => new BlindLevel(600, pair.Item1, pair.Item2, index < 2 ? 0 : pair.Item2)))
+                Preset("Standard - No Ante", standard, false),
+                Preset("Turbo - No Ante", turbo, false),
+                Preset("Big Blind Ante", standard, true),
+                Preset("Turbo - Big Blind Ante", turbo, true)
             };
             if (previous != null) {
                 structures.Insert(0, previous);
@@ -33,8 +29,11 @@ namespace BlindsUp.Domain {
             return new BlindStructureLibrary(structures, structures[0].name);
         }
 
-        private static BlindStructure NoAnte(string name, params int[] smallBlinds) {
-            return new BlindStructure(name, smallBlinds.Select(small => new BlindLevel(600, small, small * 2, 0)));
+        private static BlindStructure Preset(string name, int[] smallBlinds, bool bigBlindAnte) {
+            return new BlindStructure(name, smallBlinds.Select((small, index) => {
+                var big = small * 2;
+                return new BlindLevel(600, small, big, bigBlindAnte && index >= 2 ? big : 0);
+            }));
         }
 
         public BlindStructureLibrary Select(string name) {

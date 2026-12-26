@@ -30,16 +30,30 @@ namespace BlindsUp.Editor {
         [Test]
         public void PresetsHaveTenMinuteRoundsAndStartAtOneTwoZero() {
             var presets = model.GetStructures();
-            Assert.AreEqual(3, presets.Count);
-            CollectionAssert.AreEqual(new[] { 15, 12, 20 }, presets.Select(item => item.levels.Count));
+            Assert.AreEqual(4, presets.Count);
+            CollectionAssert.AreEqual(new[] { 13, 8, 13, 8 }, presets.Select(item => item.levels.Count));
             foreach (var item in presets) {
                 var first = item.levels[0];
                 Assert.AreEqual((1, 2, 0), (first.smallBlind, first.bigBlind, first.ante));
                 Assert.IsTrue(item.levels.All(level => level.durationSeconds == 600));
             }
-            Assert.IsTrue(presets.Take(2).SelectMany(item => item.levels).All(level => level.ante == 0));
-            Assert.AreEqual(0, presets[2].levels[1].ante);
-            Assert.IsTrue(presets[2].levels.Skip(2).All(level => level.ante == level.bigBlind));
+            foreach (var preset in presets) {
+                var previous = 0;
+                for (var i = 0; i < preset.levels.Count; i++) {
+                    var level = preset.levels[i];
+                    Assert.Greater(level.smallBlind, previous);
+                    Assert.AreEqual(level.smallBlind * 2, level.bigBlind);
+                    var hasAnte = preset.name.EndsWith("Big Blind Ante") && i >= 2;
+                    Assert.AreEqual(hasAnte ? level.bigBlind : 0, level.ante);
+                    foreach (var amount in new[] { level.smallBlind, level.bigBlind, level.ante }) {
+                        var chips = amount / 100 + amount % 100 / 25 + amount % 25 / 5 + amount % 5;
+                        Assert.LessOrEqual(chips, 4, $"{preset.name} round {i + 1}");
+                        if (level.smallBlind >= 5) Assert.AreEqual(0, amount % 5);
+                        if (level.smallBlind >= 25) Assert.AreEqual(0, amount % 25);
+                    }
+                    previous = level.smallBlind;
+                }
+            }
         }
 
         [Test]
@@ -61,12 +75,12 @@ namespace BlindsUp.Editor {
             model.SelectStructure("Turbo - No Ante");
             Assert.AreEqual(3, stops);
             Assert.AreEqual(2, announcements.Count);
-            for (var i = 0; i < 12; i++) {
+            for (var i = 0; i < 8; i++) {
                 model.MoveToNextRound();
             }
             Assert.IsTrue(model.GetSnapshot().isFinished);
             Assert.AreEqual(4, stops);
-            Assert.AreEqual(13, announcements.Count);
+            Assert.AreEqual(9, announcements.Count);
         }
 
         [Test]
@@ -105,7 +119,7 @@ namespace BlindsUp.Editor {
             Assert.AreEqual(0, model.GetSnapshot().currentRoundIndex);
             model = Reload();
             Assert.AreEqual("日曜", model.ActiveName);
-            Assert.AreEqual(4, model.GetStructures().Count);
+            Assert.AreEqual(5, model.GetStructures().Count);
             Assert.IsFalse(model.GetStructures().Any(item => item.name == "週末の会"));
         }
 
@@ -130,7 +144,7 @@ namespace BlindsUp.Editor {
             Assert.Throws<ArgumentException>(() => model.SaveStructure(null, draft));
             Assert.Throws<ArgumentException>(() => model.DeleteStructure(current));
             model.DeleteStructure(model.GetStructures()[1].name);
-            Assert.AreEqual(2, Reload().GetStructures().Count);
+            Assert.AreEqual(3, Reload().GetStructures().Count);
             Assert.AreEqual(current, Reload().ActiveName);
         }
 
@@ -145,12 +159,36 @@ namespace BlindsUp.Editor {
         }
 
         [Test]
+        public void UpgradeOnlyReplacesUneditedPresetsAndAddsTurboAnteOnce() {
+            var original = new BlindStructure("Standard - No Ante",
+                new[] { 1, 2, 3, 4, 5, 7, 8, 10, 15, 20, 30, 40, 50, 60, 80 }
+                    .Select(sb => new BlindLevel(600, sb, sb * 2, 0)));
+            var edited = new BlindStructure("Turbo - No Ante",
+                new[] { 1, 2, 3, 5, 10, 15, 25, 50, 75, 100, 150, 200 }
+                    .Select(sb => new BlindLevel(600, sb, sb * 2, 0)));
+            edited.levels[4].durationSeconds = 180;
+            var old = new BlindStructureSaveData {
+                activeName = edited.name,
+                structures = new List<BlindStructure> { original, edited }
+            };
+            File.WriteAllText(Path.Combine(directory, "blind-structure.json"), UnityEngine.JsonUtility.ToJson(old));
+            model = Reload();
+            Assert.AreEqual(edited.name, model.ActiveName);
+            Assert.AreEqual(180, model.GetSnapshot().structure.levels[4].durationSeconds);
+            Assert.AreEqual(13, model.GetEditableStructure(original.name).levels.Count);
+            Assert.AreEqual(3, model.GetStructures().Count);
+            Assert.AreEqual(10, model.GetEditableStructure("Turbo - Big Blind Ante").levels[2].ante);
+            model.DeleteStructure("Turbo - Big Blind Ante");
+            Assert.AreEqual(2, Reload().GetStructures().Count);
+        }
+
+        [Test]
         public void LegacyFileRemainsSelectedAndIsPreservedAfterSwitching() {
             File.WriteAllText(Path.Combine(directory, "blind-structure.json"),
                 "{\"levels\":[{\"durationSeconds\":420,\"smallBlind\":10,\"bigBlind\":20,\"ante\":5}]}");
             model = Reload();
             Assert.AreEqual("My Structure", model.ActiveName);
-            Assert.AreEqual(4, model.GetStructures().Count);
+            Assert.AreEqual(5, model.GetStructures().Count);
             model.SelectStructure(model.GetStructures()[1].name);
             var previous = Reload().GetEditableStructure("My Structure").levels.Single();
             Assert.AreEqual((420, 10, 20, 5), (previous.durationSeconds, previous.smallBlind, previous.bigBlind, previous.ante));
