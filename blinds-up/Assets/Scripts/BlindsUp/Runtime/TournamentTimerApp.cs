@@ -16,6 +16,7 @@ namespace BlindsUp.Runtime {
         private TournamentTimerView timerView;
         private BlindStructureEditorPresenter editorPresenter;
         private InputSystemUIInputModule inputModule;
+        private RectTransform safeAreaRoot;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap() {
@@ -53,6 +54,7 @@ namespace BlindsUp.Runtime {
                 EnsureEventSystem();
             }
 
+            ApplySafeArea();
             timerPresenter?.Tick(Time.deltaTime);
         }
 
@@ -72,7 +74,26 @@ namespace BlindsUp.Runtime {
 
             var rectTransform = canvasObject.GetComponent<RectTransform>();
             rectTransform.sizeDelta = Vector2.zero;
-            return rectTransform;
+            safeAreaRoot = new GameObject("SafeArea", typeof(RectTransform)).GetComponent<RectTransform>();
+            safeAreaRoot.SetParent(rectTransform, false);
+            UiFactory.Stretch(safeAreaRoot);
+            ApplySafeArea();
+            return safeAreaRoot;
+        }
+
+        private void ApplySafeArea() {
+            var area = Screen.safeArea;
+            if (area.width <= 0 || area.height <= 0 || Screen.width <= 0 || Screen.height <= 0) {
+                return;
+            }
+
+            var size = new Vector2(Screen.width, Screen.height);
+            var min = area.min / size;
+            var max = area.max / size;
+            if (safeAreaRoot.anchorMin != min || safeAreaRoot.anchorMax != max) {
+                safeAreaRoot.anchorMin = min;
+                safeAreaRoot.anchorMax = max;
+            }
         }
 
         private void EnsureAudioListener() {

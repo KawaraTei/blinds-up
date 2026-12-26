@@ -80,7 +80,9 @@ namespace BlindsUp.View {
         }
 
         public static InputField CreateInput(RectTransform parent, Font font, string value, bool numeric = true) {
-            var gameObject = new GameObject("Input", typeof(RectTransform), typeof(Image), typeof(InputField));
+            var mobileCell = numeric && Application.isMobilePlatform;
+            var fieldType = mobileCell ? typeof(ScrollableInputField) : typeof(InputField);
+            var gameObject = new GameObject("Input", typeof(RectTransform), typeof(Image), fieldType);
             gameObject.transform.SetParent(parent, false);
             var image = gameObject.GetComponent<Image>();
             image.color = new Color(0.98f, 0.99f, 1f, 1f);

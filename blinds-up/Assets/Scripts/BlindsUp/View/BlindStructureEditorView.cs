@@ -199,7 +199,7 @@ namespace BlindsUp.View {
                 var row = UiFactory.CreatePanel(parent, "BlindLevelRow", new Color(1f, 1f, 1f, 0.08f));
                 rootObject = row.gameObject;
                 row.GetComponent<Image>().raycastTarget = false;
-                UiFactory.AddLayoutElement(rootObject, 0, 54, 0, 0);
+                UiFactory.AddLayoutElement(rootObject, 0, Application.isMobilePlatform ? 88 : 54, 0, 0);
 
                 durationMinutesInput = CreateCellInput(row, font, Mathf.Max(1, level.durationSeconds / 60).ToString(CultureInfo.InvariantCulture), 0);
                 smallBlindInput = CreateCellInput(row, font, level.smallBlind.ToString(CultureInfo.InvariantCulture), 1);
