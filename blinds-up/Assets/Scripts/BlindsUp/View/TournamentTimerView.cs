@@ -9,8 +9,7 @@ using UnityEngine.UI;
 namespace BlindsUp.View {
     public class TournamentTimerView {
         private readonly Font font;
-        private readonly AudioSource audioSource;
-        private readonly List<AudioClip> roundAdvanceClips;
+        public AudioOptionsView AudioOptions { get; }
         private readonly Image backgroundImage;
         private readonly Image currentRoundPanelImage;
         private readonly GameObject rootObject;
@@ -31,8 +30,6 @@ namespace BlindsUp.View {
         private readonly Color normalColor = new(0.06f, 0.08f, 0.1f, 1f);
         private readonly Color panelColor = new(1f, 1f, 1f, 0.08f);
         private readonly Color warningColor = new(0.42f, 0.08f, 0.06f, 1f);
-        private const string startSoundName = "Horagai";
-        private const string warningSoundName = "Hyoshigi2";
         private int lastScreenWidth;
         private int lastScreenHeight;
 
@@ -43,10 +40,8 @@ namespace BlindsUp.View {
         public event Action editRequested;
         public event Action structuresRequested;
 
-        public TournamentTimerView(RectTransform parent, Font font, AudioSource audioSource, List<AudioClip> roundAdvanceClips) {
+        public TournamentTimerView(RectTransform parent, Font font) {
             this.font = font;
-            this.audioSource = audioSource;
-            this.roundAdvanceClips = roundAdvanceClips;
 
             rootObject = UiFactory.CreatePanel(parent, "TimerScreen", Color.clear).gameObject;
             var rootTransform = rootObject.GetComponent<RectTransform>();
@@ -108,6 +103,7 @@ namespace BlindsUp.View {
             nextLevelsText = UiFactory.CreateText(upcomingPanel, "", font, 22, FontStyle.Normal, new Color(0.88f, 0.92f, 0.95f, 1f), TextAnchor.UpperLeft);
             UiFactory.AddLayoutElement(nextLevelsText.gameObject, 0, 0, 1, 1);
 
+            AudioOptions = new AudioOptionsView(rootTransform, header, font);
             ApplyResponsiveLayout();
         }
 
@@ -132,36 +128,6 @@ namespace BlindsUp.View {
             startPauseButtonText.text = snapshot.isRunning ? "Pause" : "Start";
             startPauseButton.interactable = !snapshot.isFinished || !snapshot.isRunning;
             nextLevelsText.text = FormatUpcomingRounds(snapshot.currentRoundIndex, snapshot.upcomingLevels);
-        }
-
-        public void PlayStartSound() {
-            var clip = roundAdvanceClips.FirstOrDefault(clip => clip != null && clip.name == startSoundName);
-            if (clip == null) {
-                return;
-            }
-
-            audioSource.PlayOneShot(clip);
-        }
-
-        public void PlayRoundAdvanceSound() {
-            var playableClips = roundAdvanceClips
-                .Where(clip => clip != null && clip.name != startSoundName && clip.name != warningSoundName)
-                .ToList();
-            if (playableClips.Count == 0) {
-                return;
-            }
-
-            var clip = playableClips[UnityEngine.Random.Range(0, playableClips.Count)];
-            audioSource.PlayOneShot(clip);
-        }
-
-        public void PlayWarningSound() {
-            var clip = roundAdvanceClips.FirstOrDefault(clip => clip != null && clip.name == warningSoundName);
-            if (clip == null) {
-                return;
-            }
-
-            audioSource.PlayOneShot(clip);
         }
 
         private Text CreateBlindValueText(RectTransform parent) {

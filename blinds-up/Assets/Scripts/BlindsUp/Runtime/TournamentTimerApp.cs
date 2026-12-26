@@ -29,11 +29,12 @@ namespace BlindsUp.Runtime {
         private void Awake() {
             var canvas = CreateCanvas();
             var font = LoadFont();
-            var audioSource = gameObject.AddComponent<AudioSource>();
+            var audio = gameObject.AddComponent<TournamentAudio>();
+            audio.Initialize(roundAdvanceClips);
             var model = new TournamentTimerModel(new JsonBlindStructureRepository());
 
-            timerView = new TournamentTimerView(canvas, font, audioSource, roundAdvanceClips);
-            timerPresenter = new TournamentTimerPresenter(model, timerView);
+            timerView = new TournamentTimerView(canvas, font);
+            timerPresenter = new TournamentTimerPresenter(model, timerView, audio);
             var editorView = new BlindStructureEditorView(canvas, font);
             var listView = new BlindStructureListView(canvas, font);
             editorPresenter = new BlindStructureEditorPresenter(model, editorView, listView);

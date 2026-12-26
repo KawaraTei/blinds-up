@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BlindsUp.Domain;
@@ -39,6 +40,33 @@ namespace BlindsUp.Editor {
             Assert.IsTrue(presets.Take(2).SelectMany(item => item.levels).All(level => level.ante == 0));
             Assert.AreEqual(0, presets[2].levels[1].ante);
             Assert.IsTrue(presets[2].levels.Skip(2).All(level => level.ante == level.bigBlind));
+        }
+
+        [Test]
+        public void AnnounceOnlyOnActualAdvanceAndCancelOnNavigation() {
+            var announcements = new List<string>();
+            var stops = 0;
+            model.roundAdvanced += level => announcements.Add(BlindAnnouncement.Recording(level));
+            model.roundExited += () => stops++;
+            model.Start();
+            model.Tick(599);
+            model.Pause();
+            model.Start();
+            Assert.IsEmpty(announcements);
+            model.Tick(1);
+            model.MoveToNextRound();
+            CollectionAssert.AreEqual(new[] { "2_4_0", "3_6_0" }, announcements);
+            model.MoveToPreviousRound();
+            model.Reset();
+            model.SelectStructure("Turbo - No Ante");
+            Assert.AreEqual(3, stops);
+            Assert.AreEqual(2, announcements.Count);
+            for (var i = 0; i < 12; i++) {
+                model.MoveToNextRound();
+            }
+            Assert.IsTrue(model.GetSnapshot().isFinished);
+            Assert.AreEqual(4, stops);
+            Assert.AreEqual(13, announcements.Count);
         }
 
         [Test]

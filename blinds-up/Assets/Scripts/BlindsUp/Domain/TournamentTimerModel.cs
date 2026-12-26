@@ -16,7 +16,8 @@ namespace BlindsUp.Domain {
         private bool hasPlayedWarningSound;
 
         public event Action stateChanged;
-        public event Action roundAdvanced;
+        public event Action<BlindLevel> roundAdvanced;
+        public event Action roundExited;
         public event Action timerStarted;
         public event Action warningReached;
 
@@ -105,6 +106,7 @@ namespace BlindsUp.Domain {
         }
 
         private void ResetToRound(int index) {
+            roundExited?.Invoke();
             currentRoundIndex = Math.Clamp(index, 0, structure.levels.Count - 1);
             remainingSeconds = structure.GetLevel(currentRoundIndex).durationSeconds;
             isRunning = false;
@@ -115,6 +117,7 @@ namespace BlindsUp.Domain {
 
         public void MoveToNextRound() {
             if (currentRoundIndex >= structure.levels.Count - 1) {
+                roundExited?.Invoke();
                 remainingSeconds = 0;
                 isRunning = false;
                 NotifyStateChanged();
@@ -124,11 +127,12 @@ namespace BlindsUp.Domain {
             currentRoundIndex++;
             remainingSeconds = structure.GetLevel(currentRoundIndex).durationSeconds;
             hasPlayedWarningSound = false;
-            roundAdvanced?.Invoke();
+            roundAdvanced?.Invoke(structure.GetLevel(currentRoundIndex).Clone());
             NotifyStateChanged();
         }
 
         public void MoveToPreviousRound() {
+            roundExited?.Invoke();
             if (currentRoundIndex <= 0) {
                 remainingSeconds = structure.GetLevel(currentRoundIndex).durationSeconds;
                 NotifyStateChanged();
